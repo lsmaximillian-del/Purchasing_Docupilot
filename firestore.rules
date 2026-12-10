@@ -1,0 +1,352 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Global Hardened Primitives
+    // =========================================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'louismaximillian12@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
+    // =========================================================================
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'defaultBranchId', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.role in ['admin', 'staff']
+        && (!('defaultBranchId' in data) || (data.defaultBranchId is string && data.defaultBranchId.size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSignerProfile(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'title', 'branchId', 'certificateSerial',
+          'signatureDataUrl', 'ownerId', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'title', 'branchId', 'certificateSerial',
+          'signatureDataUrl', 'ownerId', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.branchId is string && data.branchId.size() <= 64
+        && data.certificateSerial is string && data.certificateSerial.size() <= 80
+        && data.signatureDataUrl is string && data.signatureDataUrl.size() <= 90000
+        && isValidId(data.ownerId)
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReceipt(data) {
+      return data.keys().hasAll([
+          'receiptNo', 'studentId', 'receivedFrom', 'amount', 'amountInWords',
+          'paymentFor', 'branchId', 'branchName', 'branchAddress', 'issueDate',
+          'signerId', 'signerName', 'signerTitle', 'source', 'status',
+          'verificationCode', 'contentHash', 'createdByUid', 'createdByName',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'receiptNo', 'studentId', 'receivedFrom', 'amount', 'amountInWords',
+          'paymentFor', 'branchId', 'branchName', 'branchAddress', 'issueDate',
+          'signerId', 'signerName', 'signerTitle', 'source', 'status',
+          'verificationCode', 'contentHash', 'createdByUid', 'createdByName',
+          'createdAt', 'updatedAt'
+        ])
+        && data.receiptNo is string && data.receiptNo.size() >= 1 && data.receiptNo.size() <= 64
+        && data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 64
+        && data.receivedFrom is string && data.receivedFrom.size() >= 1 && data.receivedFrom.size() <= 160
+        && data.amount is number && data.amount > 0 && data.amount <= 1000000000000
+        && data.amountInWords is string && data.amountInWords.size() >= 1 && data.amountInWords.size() <= 320
+        && data.paymentFor is string && data.paymentFor.size() >= 1 && data.paymentFor.size() <= 320
+        && data.branchId is string && data.branchId.size() >= 1 && data.branchId.size() <= 64
+        && data.branchName is string && data.branchName.size() >= 1 && data.branchName.size() <= 120
+        && data.branchAddress is string && data.branchAddress.size() >= 1 && data.branchAddress.size() <= 240
+        && data.issueDate is string && data.issueDate.size() == 10 && data.issueDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.signerId is string && data.signerId.size() <= 128
+        && data.signerName is string && data.signerName.size() >= 1 && data.signerName.size() <= 120
+        && data.signerTitle is string && data.signerTitle.size() >= 1 && data.signerTitle.size() <= 120
+        && data.source in ['manual', 'excel']
+        && data.status in ['valid', 'voided']
+        && data.verificationCode is string && data.verificationCode.size() >= 6 && data.verificationCode.size() <= 40 && data.verificationCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.contentHash is string && data.contentHash.size() == 64 && data.contentHash.matches('^[a-f0-9]{64}$')
+        && isValidId(data.createdByUid)
+        && data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVerification(data) {
+      return data.keys().hasAll([
+          'verificationCode', 'receiptId', 'receiptNo', 'receivedFrom', 'amount',
+          'paymentFor', 'branchName', 'issueDate', 'signerName', 'signerTitle',
+          'institutionName', 'contentHash', 'status', 'createdByUid',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'verificationCode', 'receiptId', 'receiptNo', 'receivedFrom', 'amount',
+          'paymentFor', 'branchName', 'issueDate', 'signerName', 'signerTitle',
+          'institutionName', 'contentHash', 'status', 'createdByUid',
+          'createdAt', 'updatedAt'
+        ])
+        && data.verificationCode is string && data.verificationCode.size() >= 6 && data.verificationCode.size() <= 40 && data.verificationCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidId(data.receiptId)
+        && data.receiptNo is string && data.receiptNo.size() >= 1 && data.receiptNo.size() <= 64
+        && data.receivedFrom is string && data.receivedFrom.size() >= 1 && data.receivedFrom.size() <= 160
+        && data.amount is number && data.amount > 0 && data.amount <= 1000000000000
+        && data.paymentFor is string && data.paymentFor.size() >= 1 && data.paymentFor.size() <= 320
+        && data.branchName is string && data.branchName.size() >= 1 && data.branchName.size() <= 120
+        && data.issueDate is string && data.issueDate.size() == 10 && data.issueDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.signerName is string && data.signerName.size() >= 1 && data.signerName.size() <= 120
+        && data.signerTitle is string && data.signerTitle.size() >= 1 && data.signerTitle.size() <= 120
+        && data.institutionName is string && data.institutionName.size() >= 1 && data.institutionName.size() <= 160
+        && data.contentHash is string && data.contentHash.size() == 64 && data.contentHash.matches('^[a-f0-9]{64}$')
+        && data.status in ['valid', 'voided']
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInstitutionSettings(data) {
+      return data.keys().hasAll([
+          'institutionName', 'institutionSubtitle', 'institutionWebsite',
+          'accentColor', 'logoDataUrl', 'backgroundDataUrl', 'numberFormat',
+          'nextSequence', 'sequencePadding', 'branches', 'updatedByUid', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'institutionName', 'institutionSubtitle', 'institutionWebsite',
+          'accentColor', 'logoDataUrl', 'backgroundDataUrl', 'numberFormat',
+          'nextSequence', 'sequencePadding', 'branches', 'updatedByUid', 'updatedAt'
+        ])
+        && data.institutionName is string && data.institutionName.size() >= 1 && data.institutionName.size() <= 160
+        && data.institutionSubtitle is string && data.institutionSubtitle.size() <= 200
+        && data.institutionWebsite is string && data.institutionWebsite.size() <= 160
+        && data.accentColor is string && data.accentColor.size() == 7 && data.accentColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.logoDataUrl is string && data.logoDataUrl.size() <= 120000
+        && data.backgroundDataUrl is string && data.backgroundDataUrl.size() <= 250000
+        && data.numberFormat is string && data.numberFormat.size() >= 3 && data.numberFormat.size() <= 64
+        && data.nextSequence is int && data.nextSequence >= 1 && data.nextSequence <= 9999999
+        && data.sequencePadding is int && data.sequencePadding >= 3 && data.sequencePadding <= 6
+        && data.branches is list && data.branches.size() >= 1 && data.branches.size() <= 10
+        && data.branches[0] is map
+        && isValidId(data.updatedByUid)
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection Rules
+    // =========================================================================
+
+    // 1. Users (PII-isolated: owner or admin only)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().uid == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          incoming().role == 'staff' ||
+          (incoming().role == 'admin' && isBootstrappedAdmin())
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName', 'defaultBranchId', 'updatedAt'])) ||
+          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'defaultBranchId', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 2. Authorized Signers (Signature Profiles)
+    match /signers/{signerId} {
+      allow get: if isVerifiedUser() && isValidId(signerId)
+        && (isAdmin() || existing().ownerId == request.auth.uid || existing().isActive == true);
+      allow list: if isVerifiedUser()
+        && (isAdmin() || resource.data.ownerId == request.auth.uid || resource.data.isActive == true);
+
+      allow create: if isVerifiedUser()
+        && isValidId(signerId)
+        && isValidSignerProfile(incoming())
+        && incoming().id == signerId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(signerId)
+        && isValidSignerProfile(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'title', 'branchId', 'certificateSerial', 'signatureDataUrl', 'isActive', 'updatedAt'
+        ])
+        && (isAdmin() || existing().ownerId == request.auth.uid);
+
+      allow delete: if isVerifiedUser() && isValidId(signerId)
+        && (isAdmin() || existing().ownerId == request.auth.uid);
+    }
+
+    // 3. Official Receipts Archive
+    match /receipts/{receiptId} {
+      allow get: if isVerifiedUser() && isValidId(receiptId)
+        && (isAdmin() || existing().createdByUid == request.auth.uid);
+      allow list: if isVerifiedUser()
+        && (isAdmin() || resource.data.createdByUid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(receiptId)
+        && isValidReceipt(incoming())
+        && incoming().createdByUid == request.auth.uid
+        && incoming().status == 'valid'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(receiptId)
+        && isValidReceipt(incoming())
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().verificationCode == existing().verificationCode
+        && incoming().contentHash == existing().contentHash
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Admin override
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          // Creator void action with terminal-state lock (valid -> voided only)
+          (existing().createdByUid == request.auth.uid
+            && existing().status == 'valid'
+            && incoming().status == 'voided'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(receiptId) && isAdmin();
+    }
+
+    // 4. Public QR Verification Records (Split collection: exact lookup only, no enumeration)
+    match /verifications/{verificationCode} {
+      allow get: if isValidId(verificationCode);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(verificationCode)
+        && isValidVerification(incoming())
+        && incoming().verificationCode == verificationCode
+        && incoming().createdByUid == request.auth.uid
+        && incoming().status == 'valid'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/receipts/$(incoming().receiptId));
+
+      allow update: if isVerifiedUser()
+        && isValidId(verificationCode)
+        && isValidVerification(incoming())
+        && incoming().verificationCode == existing().verificationCode
+        && incoming().receiptId == existing().receiptId
+        && incoming().contentHash == existing().contentHash
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          (existing().createdByUid == request.auth.uid
+            && existing().status == 'valid'
+            && incoming().status == 'voided'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(verificationCode) && isAdmin();
+    }
+
+    // 5. Singleton Institution Template & Master Data Settings
+    match /settings/{settingId} {
+      allow get: if isVerifiedUser() && settingId == 'institution';
+      allow list: if false;
+
+      allow create: if isAdmin()
+        && settingId == 'institution'
+        && isValidInstitutionSettings(incoming())
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && settingId == 'institution'
+        && isValidInstitutionSettings(incoming())
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'institutionName', 'institutionSubtitle', 'institutionWebsite',
+            'accentColor', 'logoDataUrl', 'backgroundDataUrl', 'numberFormat',
+            'nextSequence', 'sequencePadding', 'branches', 'updatedByUid', 'updatedAt'
+          ])) ||
+          // Tiered staff action: increment receipt sequence counter only
+          (incoming().diff(existing()).affectedKeys().hasOnly(['nextSequence', 'updatedByUid', 'updatedAt'])
+            && incoming().nextSequence > existing().nextSequence)
+        );
+
+      allow delete: if false;
+    }
+  }
+}

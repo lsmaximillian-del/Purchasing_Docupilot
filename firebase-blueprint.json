@@ -1,0 +1,430 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated staff or admin account profile with RBAC role assignment.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "staff"]
+        },
+        "defaultBranchId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "SignerProfile": {
+      "title": "SignerProfile",
+      "description": "Authorized official signer with transparent PNG signature image and digital certificate metadata.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "branchId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "certificateSerial": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "signatureDataUrl": {
+          "type": "string",
+          "maxLength": 90000
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "title",
+        "branchId",
+        "certificateSerial",
+        "signatureDataUrl",
+        "ownerId",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReceiptRecord": {
+      "title": "ReceiptRecord",
+      "description": "Issued official payment receipt archived for search, re-download, and audit history.",
+      "type": "object",
+      "properties": {
+        "receiptNo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "receivedFrom": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "amount": {
+          "type": "number"
+        },
+        "amountInWords": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 320
+        },
+        "paymentFor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 320
+        },
+        "branchId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "branchName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "branchAddress": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "issueDate": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "maxLength": 10
+        },
+        "signerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "signerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "signerTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "source": {
+          "type": "string",
+          "enum": ["manual", "excel"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["valid", "voided"]
+        },
+        "verificationCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "contentHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "receiptNo",
+        "studentId",
+        "receivedFrom",
+        "amount",
+        "amountInWords",
+        "paymentFor",
+        "branchId",
+        "branchName",
+        "branchAddress",
+        "issueDate",
+        "signerId",
+        "signerName",
+        "signerTitle",
+        "source",
+        "status",
+        "verificationCode",
+        "contentHash",
+        "createdByUid",
+        "createdByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VerificationRecord": {
+      "title": "VerificationRecord",
+      "description": "Publicly verifiable QR certificate record keyed by unguessable verificationCode without internal PII.",
+      "type": "object",
+      "properties": {
+        "verificationCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "receiptId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "receiptNo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "receivedFrom": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "amount": {
+          "type": "number"
+        },
+        "paymentFor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 320
+        },
+        "branchName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "issueDate": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "maxLength": 10
+        },
+        "signerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "signerTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "institutionName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "contentHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["valid", "voided"]
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "verificationCode",
+        "receiptId",
+        "receiptNo",
+        "receivedFrom",
+        "amount",
+        "paymentFor",
+        "branchName",
+        "issueDate",
+        "signerName",
+        "signerTitle",
+        "institutionName",
+        "contentHash",
+        "status",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InstitutionSettings": {
+      "title": "InstitutionSettings",
+      "description": "Master template configuration, letterhead metadata, branch directory, and auto-numbering format.",
+      "type": "object",
+      "properties": {
+        "institutionName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "institutionSubtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "institutionWebsite": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "accentColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "maxLength": 7
+        },
+        "logoDataUrl": {
+          "type": "string",
+          "maxLength": 120000
+        },
+        "backgroundDataUrl": {
+          "type": "string",
+          "maxLength": 250000
+        },
+        "numberFormat": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "nextSequence": {
+          "type": "number"
+        },
+        "sequencePadding": {
+          "type": "number"
+        },
+        "branches": {
+          "type": "array",
+          "description": "Bounded list of up to 10 institutional branches."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "institutionName",
+        "institutionSubtitle",
+        "institutionWebsite",
+        "accentColor",
+        "logoDataUrl",
+        "backgroundDataUrl",
+        "numberFormat",
+        "nextSequence",
+        "sequencePadding",
+        "branches",
+        "updatedByUid",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated staff and administrator accounts with RBAC roles."
+    },
+    "/signers/{signerId}": {
+      "schema": { "$ref": "#/entities/SignerProfile" },
+      "description": "Authorized official signers with transparent PNG signatures."
+    },
+    "/receipts/{receiptId}": {
+      "schema": { "$ref": "#/entities/ReceiptRecord" },
+      "description": "Issued official receipts archive for search, audit, and PDF re-download."
+    },
+    "/verifications/{verificationCode}": {
+      "schema": { "$ref": "#/entities/VerificationRecord" },
+      "description": "Public QR verification records keyed by unique verification code."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/InstitutionSettings" },
+      "description": "Singleton master settings document (institution) for letterhead, branches, and numbering."
+    }
+  }
+}
